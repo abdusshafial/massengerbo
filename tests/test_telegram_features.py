@@ -7,6 +7,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
+from urllib.error import URLError
 from urllib.parse import urlencode
 
 import app as web
@@ -190,6 +191,17 @@ class TelegramFeatureTests(unittest.TestCase):
             self.assertIn("১৫ MB", send.call_args.args[1])
             download.assert_called_once()
             reply.assert_not_called()
+
+    def test_typing_indicator_failure_does_not_prevent_a_reply(self):
+        with (
+            patch.object(bot, "telegram", side_effect=[URLError("typing unavailable"), {}]) as telegram,
+            patch.object(bot, "ai_reply", return_value="answer") as reply,
+        ):
+            bot.handle_message({"chat": {"id": 42}, "text": "hello"})
+
+        reply.assert_called_once_with(42, "hello", task="")
+        self.assertEqual(telegram.call_args.args[0], "sendMessage")
+        self.assertEqual(telegram.call_args.args[1]["text"], "answer")
 
     def test_shortcut_uses_force_reply_and_passes_the_task_to_ai(self):
         _, prompt, task = bot.SHORTCUTS["translate"]

@@ -229,6 +229,10 @@ def answer_user(
 ) -> None:
     try:
         telegram("sendChatAction", {"chat_id": chat_id, "action": "typing"})
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        log.debug("Could not send Telegram typing indicator: %s", type(exc).__name__)
+
+    try:
         if voice is not None:
             if (voice.get("file_size") or 0) > MAX_FILE_BYTES:
                 send(chat_id, "ভয়েস মেসেজটি বড় হয়ে গেছে। ছোট করে আবার পাঠান।")
