@@ -7,6 +7,7 @@ from typing import Any, Dict, List
 import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, redirect, render_template, request, send_from_directory
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from assistant_service import (
     MAX_INPUT,
@@ -116,6 +117,8 @@ def miniapp_chat():
         if not isinstance(text, str) or not 0 < len(text.strip()) <= MAX_INPUT:
             return jsonify(error=f"১ থেকে {MAX_INPUT} অক্ষরের একটি মেসেজ লিখুন।"), 400
         return jsonify(reply=ai_reply(user_id, text.strip()))
+    except RequestEntityTooLarge:
+        return jsonify(error="বার্তাটি অনেক বড়। ছোট করে আবার পাঠান।"), 413
     except ConversationChanged:
         return jsonify(error="চ্যাটে আরেকটি পরিবর্তন হয়েছে। আবার পাঠান।"), 409
     except (urllib.error.URLError, TimeoutError, RuntimeError, ValueError, sqlite3.Error) as exc:

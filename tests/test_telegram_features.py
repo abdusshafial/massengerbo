@@ -55,6 +55,13 @@ class MiniAppChatTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 401)
             reply.assert_not_called()
 
+    def test_oversized_request_returns_a_json_error(self):
+        with patch.object(web, "ai_reply") as reply:
+            response = self.client.post(self.path, headers=self.headers, json={"text": "a" * 32_768})
+        self.assertEqual(response.status_code, 413)
+        self.assertTrue(response.get_json()["error"])
+        reply.assert_not_called()
+
     def test_saves_context_and_scopes_it_to_the_signed_user(self):
         ai_inputs = []
 
