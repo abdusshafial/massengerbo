@@ -154,8 +154,8 @@ def webhook():
 
 @app.post("/message")
 def local_message():
-    payload = request.get_json(silent=True) or {}
-    text = normalize_text(payload.get("text"))
+    payload = request.get_json(silent=True)
+    text = normalize_text(payload.get("text")) if isinstance(payload, dict) else ""
 
     if not text:
         return jsonify({"reply": "Please send a text message."}), 400

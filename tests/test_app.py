@@ -30,6 +30,13 @@ class MessengerBotTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()['reply'], 'Echo: hello')
 
+    def test_local_message_rejects_non_object_json(self):
+        for payload in (['hello'], 'hello', 42):
+            with self.subTest(payload=payload):
+                response = self.client.post('/message', json=payload)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.get_json()['reply'], 'Please send a text message.')
+
 
 if __name__ == '__main__':
     unittest.main()
