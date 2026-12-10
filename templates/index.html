@@ -286,7 +286,7 @@
       event.preventDefault();
       const text = input.value.trim();
       if (!text || sendButton.disabled) return;
-      addBubble(text, 'user');
+      const userMessage = addBubble(text, 'user');
       input.value = '';
       sendButton.disabled = true;
       const pending = addBubble('Thinking...', 'bot', '');
@@ -296,12 +296,15 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text }),
         });
+        if (!response.ok) throw new Error('Message request failed');
         const data = await response.json();
         pending.remove();
         addBubble(data.reply || 'No response received.', 'bot');
-      } catch (error) {
+      } catch {
         pending.remove();
-        addBubble('Could not reach the app. Check that the server is running and try again.', 'bot');
+        userMessage.remove();
+        if (!input.value) input.value = text;
+        addBubble('Could not send your message. Try again.', 'bot');
       } finally {
         sendButton.disabled = false;
         input.focus();
