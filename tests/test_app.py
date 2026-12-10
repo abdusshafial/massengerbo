@@ -25,6 +25,25 @@ class MessengerBotTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_data(as_text=True), 'challenge123')
 
+    def test_webhook_verification_requires_a_challenge(self):
+        with patch('app.VERIFY_TOKEN', 'test_verify_token'):
+            response = self.client.get('/webhook', query_string={
+                'hub.mode': 'subscribe',
+                'hub.verify_token': 'test_verify_token',
+            })
+        self.assertEqual(response.status_code, 403)
+
+    def test_webhook_skips_invalid_events_in_a_batch(self):
+        valid_event = {'sender': {'id': '123'}, 'message': {'text': 'hello'}}
+        with patch('app.send_messenger_reply') as send_reply:
+            response = self.client.post('/webhook', json={'entry': [
+                None,
+                {'messaging': {}},
+                {'messaging': [None, {'sender': None, 'message': {'text': 'ignored'}}, valid_event]},
+            ]})
+        self.assertEqual(response.status_code, 200)
+        send_reply.assert_called_once_with('123', 'Echo: hello')
+
     def test_local_message_echo(self):
         response = self.client.post('/message', json={'text': 'hello'})
         self.assertEqual(response.status_code, 200)

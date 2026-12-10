@@ -55,14 +55,14 @@ def send_messenger_reply(recipient_id: str, message_text: str) -> bool:
 
 
 def handle_incoming_message(event: Dict[str, Any]) -> str:
-    sender_id = event.get("sender", {}).get("id")
-    message = event.get("message", {})
-    text = normalize_text(message.get("text"))
-
-    if not sender_id:
+    sender = event.get("sender")
+    message = event.get("message")
+    if not isinstance(sender, dict) or not isinstance(message, dict):
         return ""
 
-    if not text:
+    sender_id = sender.get("id")
+    text = normalize_text(message.get("text"))
+    if not sender_id or not text:
         return ""
 
     reply = f"Echo: {text}"
@@ -135,18 +135,22 @@ def webhook():
         token = request.args.get("hub.verify_token")
         challenge = request.args.get("hub.challenge")
 
-        if mode == "subscribe" and token == VERIFY_TOKEN:
+        if mode == "subscribe" and token == VERIFY_TOKEN and challenge:
             return challenge, 200
 
         return "Forbidden", 403
 
-    data = request.get_json(silent=True) or {}
-    entries = data.get("entry", [])
+    data = request.get_json(silent=True)
+    entries = data.get("entry") if isinstance(data, dict) else None
+    if not isinstance(entries, list):
+        return "OK", 200
 
     for entry in entries:
-        messaging_events = entry.get("messaging", [])
+        messaging_events = entry.get("messaging") if isinstance(entry, dict) else None
+        if not isinstance(messaging_events, list):
+            continue
         for event in messaging_events:
-            if "message" in event and event.get("message", {}).get("text"):
+            if isinstance(event, dict):
                 handle_incoming_message(event)
 
     return "OK", 200
