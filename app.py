@@ -60,6 +60,8 @@ def handle_incoming_message(event: Dict[str, Any]) -> str:
     message = event.get("message")
     if not isinstance(sender, dict) or not isinstance(message, dict):
         return ""
+    if message.get("is_echo"):
+        return ""
 
     sender_id = sender.get("id")
     text = normalize_text(message.get("text"))

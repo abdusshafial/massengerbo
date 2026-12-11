@@ -44,6 +44,14 @@ class MessengerBotTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         send_reply.assert_called_once_with('123', 'Echo: hello')
 
+    def test_webhook_ignores_outgoing_message_echoes(self):
+        event = {'sender': {'id': 'page'}, 'message': {'is_echo': True, 'text': 'sent'}}
+        with patch('app.send_messenger_reply') as send_reply:
+            response = self.client.post('/webhook', json={'entry': [{'messaging': [event]}]})
+
+        self.assertEqual(response.status_code, 200)
+        send_reply.assert_not_called()
+
     def test_local_message_echo(self):
         response = self.client.post('/message', json={'text': 'hello'})
         self.assertEqual(response.status_code, 200)
