@@ -203,6 +203,21 @@ class TelegramFeatureTests(unittest.TestCase):
         self.assertEqual(telegram.call_args.args[0], "sendMessage")
         self.assertEqual(telegram.call_args.args[1]["text"], "answer")
 
+    def test_callback_action_runs_when_acknowledgement_fails(self):
+        callback = {
+            "id": "callback",
+            "data": "shortcut:translate",
+            "message": {"message_id": 11, "chat": {"id": 42}},
+        }
+        with patch.object(bot, "telegram", side_effect=[URLError("unavailable"), {}]) as telegram:
+            bot.handle_callback(callback)
+
+        self.assertEqual(telegram.call_count, 2)
+        method, payload = telegram.call_args.args
+        self.assertEqual(method, "sendMessage")
+        self.assertEqual(payload["reply_markup"], {"force_reply": True})
+        self.assertEqual(payload["reply_parameters"], {"message_id": 11})
+
     def test_shortcut_uses_force_reply_and_passes_the_task_to_ai(self):
         _, prompt, task = bot.SHORTCUTS["translate"]
         callback = {

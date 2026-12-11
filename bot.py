@@ -345,7 +345,10 @@ def handle_callback(callback: dict) -> None:
     chat_id = callback.get("message", {}).get("chat", {}).get("id")
     data = callback.get("data", "")
     if callback_id:
-        telegram("answerCallbackQuery", {"callback_query_id": callback_id})
+        try:
+            telegram("answerCallbackQuery", {"callback_query_id": callback_id})
+        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            log.debug("Could not acknowledge Telegram button press: %s", type(exc).__name__)
     if chat_id is None:
         return
     shortcut = SHORTCUTS.get(data.removeprefix("shortcut:")) if data.startswith("shortcut:") else None
