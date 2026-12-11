@@ -1,5 +1,7 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+from requests.exceptions import Timeout
 
 from app import app
 
@@ -51,6 +53,21 @@ class MessengerBotTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         send_reply.assert_not_called()
+
+    def test_webhook_continues_after_a_reply_times_out(self):
+        events = [
+            {'sender': {'id': '123'}, 'message': {'text': 'first'}},
+            {'sender': {'id': '456'}, 'message': {'text': 'second'}},
+        ]
+        with (
+            patch('app.PAGE_ACCESS_TOKEN', 'fake-token'),
+            patch('app.requests.post', side_effect=[Timeout(), Mock(status_code=200)]) as post,
+        ):
+            response = self.client.post('/webhook', json={'entry': [{'messaging': events}]})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(post.call_args.kwargs['json']['recipient'], {'id': '456'})
 
     def test_local_message_echo(self):
         response = self.client.post('/message', json={'text': 'hello'})

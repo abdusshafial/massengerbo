@@ -42,11 +42,15 @@ def send_messenger_reply(recipient_id: str, message_text: str) -> bool:
         "message": {"text": message_text},
     }
 
-    response = requests.post(
-        f"https://graph.facebook.com/v19.0/me/messages?access_token={PAGE_ACCESS_TOKEN}",
-        json=payload,
-        timeout=10,
-    )
+    try:
+        response = requests.post(
+            f"https://graph.facebook.com/v19.0/me/messages?access_token={PAGE_ACCESS_TOKEN}",
+            json=payload,
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        app.logger.warning("Messenger reply failed: %s", type(exc).__name__)
+        return False
 
     if response.status_code >= 400:
         app.logger.warning("Messenger reply failed: %s %s", response.status_code, response.text)
