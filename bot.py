@@ -31,6 +31,7 @@ MINIAPP_INLINE_CHAT = os.getenv("MINIAPP_INLINE_CHAT", "").strip() == "1"
 TRANSCRIPTION_MODEL = os.getenv("OPENAI_TRANSCRIPTION_MODEL", "gpt-transcribe").strip()
 MAX_FILE_BYTES = 20_000_000
 MAX_IMAGE_BYTES = 15_000_000
+VOICE_SIZE_ERROR = "ভয়েস মেসেজটি বড় হয়ে গেছে। ছোট করে আবার পাঠান।"
 IMAGE_SUMMARY = "ছবিতে কী দেখা যাচ্ছে বাংলায় সংক্ষেপে বলুন। কোনো লেখা থাকলে যা স্পষ্ট দেখা যায় তা তুলে ধরুন।"
 IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -141,7 +142,7 @@ def download_telegram_file(file_id: str, *, max_bytes: int = MAX_FILE_BYTES) -> 
 def transcribe_voice(file_id: str) -> str:
     file_path, audio = download_telegram_file(file_id)
     if len(audio) > MAX_FILE_BYTES:
-        raise ValueError("Voice message exceeds the download limit")
+        raise InvalidAttachment(VOICE_SIZE_ERROR)
 
     suffix = PurePosixPath(file_path).suffix.lower()
     filename, media_type = {
@@ -235,8 +236,7 @@ def answer_user(
     try:
         if voice is not None:
             if (voice.get("file_size") or 0) > MAX_FILE_BYTES:
-                send(chat_id, "ভয়েস মেসেজটি বড় হয়ে গেছে। ছোট করে আবার পাঠান।")
-                return
+                raise InvalidAttachment(VOICE_SIZE_ERROR)
             text = transcribe_voice(voice["file_id"])
             if not text:
                 send(chat_id, "ভয়েস মেসেজে কথা বোঝা যায়নি। আবার রেকর্ড করুন বা লিখে পাঠান।")

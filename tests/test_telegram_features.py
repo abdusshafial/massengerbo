@@ -239,6 +239,20 @@ class TelegramFeatureTests(unittest.TestCase):
             bot.handle_message(message)
         answer.assert_called_once_with(42, "Translate this", task=task)
 
+    def test_oversized_voice_download_gets_a_size_error(self):
+        voice = {"file_id": "voice-id"}
+        with (
+            patch.object(bot, "MAX_FILE_BYTES", 4),
+            patch.object(bot, "telegram"),
+            patch.object(bot, "download_telegram_file", return_value=("voice.oga", b"audio")),
+            patch.object(bot.requests, "post") as post,
+            patch.object(bot, "send") as send,
+        ):
+            bot.handle_message({"chat": {"id": 42}, "voice": voice})
+
+        post.assert_not_called()
+        send.assert_called_once_with(42, bot.VOICE_SIZE_ERROR, plain=True)
+
     def test_voice_download_and_transcription_feed_the_assistant(self):
         transcription = Mock()
         transcription.json.return_value = {"text": "ভয়েস থেকে লেখা"}
