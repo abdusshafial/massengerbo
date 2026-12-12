@@ -203,6 +203,20 @@ class TelegramFeatureTests(unittest.TestCase):
         self.assertEqual(telegram.call_args.args[0], "sendMessage")
         self.assertEqual(telegram.call_args.args[1]["text"], "answer")
 
+    def test_polling_waits_for_telegram_rate_limit(self):
+        error = bot.urllib.error.HTTPError(
+            "https://api.telegram.org", 429, "Too Many Requests", None,
+            io.BytesIO(b'{"parameters":{"retry_after":17}}'),
+        )
+        with (
+            patch.multiple(bot, TELEGRAM_TOKEN=TOKEN, OPENAI_API_KEY="fake-key"),
+            patch.object(bot, "telegram", side_effect=[error, KeyboardInterrupt]),
+            patch.object(bot.time, "sleep") as sleep,
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            bot.main()
+        sleep.assert_called_once_with(17)
+
     def test_callback_action_runs_when_acknowledgement_fails(self):
         callback = {
             "id": "callback",
