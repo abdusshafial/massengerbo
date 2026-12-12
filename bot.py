@@ -146,8 +146,13 @@ def transcribe_voice(file_id: str) -> str:
 
     suffix = PurePosixPath(file_path).suffix.lower()
     filename, media_type = {
+        ".aac": ("voice.aac", "audio/aac"),
+        ".flac": ("voice.flac", "audio/flac"),
         ".mp3": ("voice.mp3", "audio/mpeg"),
         ".m4a": ("voice.m4a", "audio/mp4"),
+        ".mp4": ("voice.mp4", "audio/mp4"),
+        ".wav": ("voice.wav", "audio/wav"),
+        ".webm": ("voice.webm", "audio/webm"),
     }.get(suffix, ("voice.ogg", "audio/ogg"))
     response = requests.post(
         "https://api.openai.com/v1/audio/transcriptions",
@@ -297,9 +302,9 @@ def handle_message(message: dict) -> None:
             send(chat_id, "PDF ফাইল বা JPG, PNG, WebP ছবি পাঠান।")
         return
 
-    voice = message.get("voice")
-    if isinstance(voice, dict) and isinstance(voice.get("file_id"), str):
-        answer_user(chat_id, "", task=task, voice=voice)
+    audio = message.get("voice") or message.get("audio")
+    if isinstance(audio, dict) and isinstance(audio.get("file_id"), str):
+        answer_user(chat_id, "", task=task, voice=audio)
         return
 
     text = (message.get("text") or "").strip()

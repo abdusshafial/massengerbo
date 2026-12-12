@@ -4,7 +4,7 @@ This repository contains a Telegram AI bot (`bot.py`) and a separate Flask demo/
 
 ## Telegram AI bot
 
-Requires Python 3.10 or newer, a Telegram bot token, and an OpenAI API key. The bot accepts text and voice messages and supports Bengali shortcuts for writing posts, translating, and explaining topics. It stores the latest 12 messages per conversation in a local SQLite database.
+Requires Python 3.10 or newer, a Telegram bot token, and an OpenAI API key. The bot accepts text, voice notes, and audio attachments up to 20 MB, and supports Bengali shortcuts for writing posts, translating, and explaining topics. It stores the latest 12 messages per conversation in a local SQLite database.
 
 1. Copy `.env.example` to `.env`.
 2. Set `TELEGRAM_BOT_TOKEN` and `OPENAI_API_KEY` in `.env`. Get a Telegram token from [@BotFather](https://t.me/BotFather). If a token was shared, revoke it and use a replacement. Create an OpenAI API key in the [API Platform](https://platform.openai.com/api-keys).
