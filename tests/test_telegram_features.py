@@ -192,6 +192,15 @@ class TelegramFeatureTests(unittest.TestCase):
             download.assert_called_once()
             reply.assert_not_called()
 
+    def test_reports_invalid_and_rejected_telegram_responses(self):
+        for payload in ({"ok": False}, {"result": {}}, []):
+            with self.subTest(payload=payload), patch.object(bot, "api_request", return_value=payload):
+                with self.assertRaises(ValueError):
+                    bot.telegram("sendMessage", {"chat_id": 42})
+        valid = {"ok": True, "result": {"message_id": 5}}
+        with patch.object(bot, "api_request", return_value=valid):
+            self.assertEqual(bot.telegram("sendMessage", {"chat_id": 42}), valid)
+
     def test_typing_indicator_failure_does_not_prevent_a_reply(self):
         with (
             patch.object(bot, "telegram", side_effect=[URLError("typing unavailable"), {}]) as telegram,
