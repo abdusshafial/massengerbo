@@ -149,6 +149,7 @@ def webhook():
 
         return "Forbidden", 403
 
+    request.max_content_length = 2 * 1024 * 1024
     data = request.get_json(silent=True)
     entries = data.get("entry") if isinstance(data, dict) else None
     if not isinstance(entries, list):
