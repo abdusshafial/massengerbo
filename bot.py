@@ -389,7 +389,17 @@ def main() -> None:
                     handle_callback(update["callback_query"])
         except urllib.error.HTTPError as exc:
             log.error("Telegram returned HTTP %s", exc.code)
-            time.sleep(3)
+            delay = 3
+            if exc.code == 429:
+                try:
+                    with exc:
+                        payload = json.loads(exc.read(16_384))
+                    retry_after = payload["parameters"]["retry_after"]
+                    if type(retry_after) is int and retry_after > 0:
+                        delay = retry_after
+                except (AttributeError, KeyError, OSError, TypeError, ValueError):
+                    pass
+            time.sleep(delay)
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
             log.error("Polling error: %s", exc)
             time.sleep(3)
