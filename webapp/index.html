@@ -376,7 +376,7 @@
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app-shell">
     <header class="topbar">
       <div class="brand">
         <img class="logo" src="logo.svg" alt="">
@@ -437,6 +437,7 @@
     const input = document.getElementById('message-input');
     const form = document.getElementById('message-form');
     const toast = document.getElementById('toast');
+    const appShell = document.getElementById('app-shell');
     const modal = document.getElementById('premium-modal');
     const premiumButton = document.getElementById('premium-button');
     const modalClose = document.getElementById('modal-close');
@@ -629,11 +630,13 @@
     input.addEventListener('input', resizeInput);
     function closePremium() {
       modal.classList.remove('show');
+      appShell.inert = false;
       premiumButton.focus();
     }
 
     premiumButton.addEventListener('click', () => {
       modal.classList.add('show');
+      appShell.inert = true;
       modalClose.focus();
     });
     modalClose.addEventListener('click', closePremium);
