@@ -290,9 +290,12 @@
       input.value = '';
       sendButton.disabled = true;
       const pending = addBubble('Thinking...', 'bot', '');
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15_000);
       try {
         const response = await fetch('/message', {
           method: 'POST',
+          signal: controller.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text }),
         });
@@ -306,6 +309,7 @@
         if (!input.value) input.value = text;
         addBubble('Could not send your message. Try again.', 'bot');
       } finally {
+        clearTimeout(timeout);
         sendButton.disabled = false;
         input.focus();
       }
