@@ -61,7 +61,10 @@ log = logging.getLogger("epremium")
 
 
 def telegram(method: str, payload: dict) -> dict:
-    return api_request(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/{method}", payload)
+    response = api_request(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/{method}", payload)
+    if not isinstance(response, dict) or response.get("ok") is not True:
+        raise ValueError(f"Telegram rejected {method} or returned an invalid response")
+    return response
 
 
 
