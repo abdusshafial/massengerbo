@@ -506,7 +506,11 @@
       const response = await fetch(chatUrl, options);
       if (response.status === 204) return;
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Mini App-এ উত্তর পাওয়া যাচ্ছে না।');
+      if (!response.ok) {
+        const error = new Error(data.error || 'Mini App-এ উত্তর পাওয়া যাচ্ছে না।');
+        error.status = response.status;
+        throw error;
+      }
       return data;
     }
 
@@ -516,13 +520,19 @@
       sendButton.setAttribute('aria-busy', String(busy));
     }
 
+    async function refreshChat() {
+      const { messages } = await telegramChat('GET');
+      localChat.replaceChildren();
+      localChat.hidden = !messages.length;
+      messages.forEach(message => {
+        addChatMessage(message.content, message.role === 'user' ? 'user' : 'bot');
+      });
+    }
+
     async function loadChat() {
       setBusy(true);
       try {
-        const { messages } = await telegramChat('GET');
-        messages.forEach(message => {
-          addChatMessage(message.content, message.role === 'user' ? 'user' : 'bot');
-        });
+        await refreshChat();
       } catch {
         showToast('আগের মেসেজ লোড করা যায়নি।');
       } finally {
@@ -604,6 +614,13 @@
         if (!input.value) {
           input.value = text;
           resizeInput();
+        }
+        if (inTelegram && error.status === 409) {
+          try {
+            await refreshChat();
+          } catch {
+            // Keep the original send error and allow the user to retry.
+          }
         }
         showToast(error instanceof SyntaxError ? 'এখন উত্তর পাওয়া যাচ্ছে না।' : error.message);
       } finally {
