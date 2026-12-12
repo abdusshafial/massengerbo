@@ -253,6 +253,21 @@ class TelegramFeatureTests(unittest.TestCase):
         post.assert_not_called()
         send.assert_called_once_with(42, bot.VOICE_SIZE_ERROR, plain=True)
 
+    def test_telegram_audio_attachment_is_transcribed_as_wav(self):
+        audio = {"file_id": "recording"}
+        with patch.object(bot, "answer_user") as answer:
+            bot.handle_message({"chat": {"id": 42, "type": "private"}, "audio": audio})
+        answer.assert_called_once_with(42, "", task="", voice=audio)
+
+        transcription = Mock()
+        transcription.json.return_value = {"text": "spoken text"}
+        with (
+            patch.object(bot, "download_telegram_file", return_value=("music/track.wav", b"audio")),
+            patch.object(bot.requests, "post", return_value=transcription) as post,
+        ):
+            self.assertEqual(bot.transcribe_voice("recording"), "spoken text")
+        self.assertEqual(post.call_args.kwargs["files"]["file"], ("voice.wav", b"audio", "audio/wav"))
+
     def test_voice_download_and_transcription_feed_the_assistant(self):
         transcription = Mock()
         transcription.json.return_value = {"text": "ভয়েস থেকে লেখা"}
