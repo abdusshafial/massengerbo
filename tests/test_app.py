@@ -74,6 +74,12 @@ class MessengerBotTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()['reply'], 'Echo: hello')
 
+    def test_local_message_rejects_non_text_and_oversized_text(self):
+        for payload in ({"text": ["hello"]}, {"text": True}, {"text": "x" * 4001}):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.client.post('/message', json=payload).status_code, 400)
+        self.assertEqual(self.client.post('/message', json={"text": "x" * 4000}).status_code, 200)
+
     def test_local_message_rejects_non_object_json(self):
         for payload in (['hello'], 'hello', 42):
             with self.subTest(payload=payload):

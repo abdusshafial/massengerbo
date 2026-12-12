@@ -168,10 +168,12 @@ def webhook():
 @app.post("/message")
 def local_message():
     payload = request.get_json(silent=True)
-    text = normalize_text(payload.get("text")) if isinstance(payload, dict) else ""
-
-    if not text:
+    text = payload.get("text") if isinstance(payload, dict) else None
+    if not isinstance(text, str) or not text.strip():
         return jsonify({"reply": "Please send a text message."}), 400
+    text = text.strip()
+    if len(text) > MAX_INPUT:
+        return jsonify({"reply": f"Please use at most {MAX_INPUT} characters."}), 400
 
     return jsonify({"reply": f"Echo: {text}"})
 
