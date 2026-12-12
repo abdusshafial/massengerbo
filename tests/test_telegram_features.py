@@ -86,6 +86,14 @@ class MiniAppChatTests(unittest.TestCase):
         self.assertEqual(self.client.delete(self.path, headers=self.headers).status_code, 204)
         self.assertEqual(assistant.read_conversation(42)[1], [])
 
+    def test_malformed_ai_replies_return_an_error_without_saving(self):
+        payloads = (None, {"output": [None]}, ai_response(None))
+        for payload in payloads:
+            with self.subTest(payload=payload), patch.object(assistant, "api_request", return_value=payload):
+                response = self.client.post(self.path, headers=self.headers, json={"text": "hello"})
+                self.assertEqual(response.status_code, 502)
+                self.assertEqual(assistant.read_conversation(42)[1], [])
+
     def test_reset_during_an_answer_keeps_the_chat_empty(self):
         def reset_then_answer(*_args):
             assistant.reset_conversation(42)

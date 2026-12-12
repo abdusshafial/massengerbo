@@ -131,11 +131,28 @@ def ai_reply(
         },
         {"Authorization": f"Bearer {OPENAI_API_KEY}"},
     )
-    answer = "".join(
-        part.get("text", "")
-        for item in response.get("output", []) if item.get("type") == "message"
-        for part in item.get("content", []) if part.get("type") == "output_text"
-    ).strip()
+    output = response.get("output") if isinstance(response, dict) else None
+    if not isinstance(output, list):
+        raise RuntimeError("The AI service returned an invalid response")
+
+    segments: list[str] = []
+    for item in output:
+        if not isinstance(item, dict):
+            raise RuntimeError("The AI service returned an invalid output item")
+        if item.get("type") != "message":
+            continue
+        content = item.get("content")
+        if not isinstance(content, list):
+            raise RuntimeError("The AI service returned invalid message content")
+        for part in content:
+            if not isinstance(part, dict):
+                raise RuntimeError("The AI service returned an invalid message part")
+            if part.get("type") == "output_text":
+                text = part.get("text")
+                if not isinstance(text, str):
+                    raise RuntimeError("The AI service returned invalid reply text")
+                segments.append(text)
+    answer = "".join(segments).strip()
     if not answer:
         raise RuntimeError("The AI service returned an empty answer")
 
