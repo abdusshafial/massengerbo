@@ -54,6 +54,17 @@ class MessengerBotTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         send_reply.assert_not_called()
 
+    def test_messenger_rejection_logs_status_without_response_body(self):
+        event = {'sender': {'id': '123'}, 'message': {'text': 'hello'}}
+        with (
+            patch('app.PAGE_ACCESS_TOKEN', 'fake-token'),
+            patch('app.requests.post', return_value=Mock(status_code=400, text='private response')),
+            self.assertLogs(app.logger, level='WARNING') as logs,
+        ):
+            self.client.post('/webhook', json={'entry': [{'messaging': [event]}]})
+        self.assertIn('HTTP 400', logs.output[0])
+        self.assertNotIn('private response', logs.output[0])
+
     def test_webhook_continues_after_a_reply_times_out(self):
         events = [
             {'sender': {'id': '123'}, 'message': {'text': 'first'}},
