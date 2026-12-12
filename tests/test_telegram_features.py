@@ -218,6 +218,16 @@ class TelegramFeatureTests(unittest.TestCase):
         self.assertEqual(payload["reply_markup"], {"force_reply": True})
         self.assertEqual(payload["reply_parameters"], {"message_id": 11})
 
+    def test_reply_delivery_failure_does_not_trigger_a_second_message(self):
+        with (
+            patch.object(bot, "telegram"),
+            patch.object(bot, "ai_reply", return_value="reply"),
+            patch.object(bot, "send", side_effect=URLError("network")) as send,
+            self.assertRaises(URLError),
+        ):
+            bot.answer_user(42, "hello")
+        send.assert_called_once_with(42, "reply", markup=bot.keyboard(), plain=True)
+
     def test_shortcut_uses_force_reply_and_passes_the_task_to_ai(self):
         _, prompt, task = bot.SHORTCUTS["translate"]
         callback = {

@@ -250,7 +250,6 @@ def answer_user(
             answer = ai_reply(chat_id, text, task=task, image=download_image(image))
         else:
             answer = ai_reply(chat_id, text, task=task)
-        send(chat_id, answer, markup=keyboard(), plain=True)
     except InvalidAttachment as exc:
         send(chat_id, str(exc), plain=True)
     except ConversationChanged:
@@ -261,6 +260,8 @@ def answer_user(
     ) as exc:
         log.warning("Could not answer Telegram message: %s", type(exc).__name__)
         send(chat_id, "এখন উত্তর পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।")
+    else:
+        send(chat_id, answer, markup=keyboard(), plain=True)
 
 
 def handle_message(message: dict) -> None:
