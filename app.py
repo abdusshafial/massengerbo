@@ -53,7 +53,7 @@ def send_messenger_reply(recipient_id: str, message_text: str) -> bool:
         return False
 
     if response.status_code >= 400:
-        app.logger.warning("Messenger reply failed: %s %s", response.status_code, response.text)
+        app.logger.warning("Messenger reply failed with HTTP %s", response.status_code)
         return False
 
     return True
