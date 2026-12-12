@@ -56,6 +56,15 @@ class MiniAppChatTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 401)
             reply.assert_not_called()
 
+    def test_miniapp_chat_responses_are_not_cacheable(self):
+        with patch.object(web, "ai_reply", return_value="reply"):
+            sent = self.client.post(self.path, headers=self.headers, json={"text": "hello"})
+        deleted = self.client.delete(self.path, headers=self.headers)
+        unauthorized = self.client.get(self.path)
+        for response, status in ((sent, 200), (deleted, 204), (unauthorized, 401)):
+            self.assertEqual(response.status_code, status)
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+
     def test_oversized_request_returns_a_json_error(self):
         with patch.object(web, "ai_reply") as reply:
             response = self.client.post(self.path, headers=self.headers, json={"text": "a" * 32_768})

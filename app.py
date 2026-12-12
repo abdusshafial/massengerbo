@@ -97,6 +97,13 @@ def miniapp_asset(filename: str):
     return send_from_directory(os.path.join(app.root_path, "webapp"), filename)
 
 
+@app.after_request
+def prevent_chat_caching(response):
+    if request.endpoint == "miniapp_chat":
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.route("/miniapp/chat", methods=["GET", "POST", "DELETE"])
 def miniapp_chat():
     if not TELEGRAM_TOKEN or not OPENAI_API_KEY:
@@ -110,9 +117,7 @@ def miniapp_chat():
     try:
         if request.method in ("GET", "HEAD"):
             _, messages = read_conversation(user_id)
-            response = jsonify(messages=messages)
-            response.headers["Cache-Control"] = "no-store"
-            return response
+            return jsonify(messages=messages)
         if request.method == "DELETE":
             reset_conversation(user_id)
             return "", 204
